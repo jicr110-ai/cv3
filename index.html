@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV Interactivo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .active-btn {
+            background-color: #4f46e5; /* indigo-600 */
+            color: white;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        [contenteditable="true"] {
+            outline: 2px dashed #4f46e5;
+            padding: 8px;
+            border-radius: 8px;
+            background-color: #eef2ff; /* indigo-50 */
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Estilo para la foto de perfil en modo edición */
+        .photo-editable {
+            cursor: pointer;
+            position: relative;
+        }
+        .photo-editable::after {
+            content: 'Cambiar foto';
+            position: absolute;
+            inset: 0;
+            background-color: rgba(0,0,0,0.5);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .photo-editable:hover::after {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 flex items-center justify-center min-h-screen p-4 sm:p-6">
+
+    <!-- Pantalla de Inicio -->
+    <div id="home-screen" class="text-center bg-white p-8 rounded-2xl shadow-xl max-w-md w-full fade-in">
+        <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 mb-4">Gracias por interesarte</h1>
+        <p class="text-slate-600 mb-8">En conocer mi trayectoria laboral y un poco más de mí.</p>
+        <button id="view-cv-btn" class="w-full bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-indigo-700 transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-indigo-300">
+            Ver CV
+        </button>
+    </div>
+
+    <!-- Pantalla del CV -->
+    <div id="cv-screen" class="hidden w-full max-w-5xl mx-auto fade-in">
+        <div id="cv-content-area" class="bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <!-- Header del CV -->
+            <header class="bg-slate-800 text-white p-6 md:p-8 text-center md:text-left md:flex items-center gap-8">
+                <div id="photo-container">
+                    <img id="cv-photo" src="https://placehold.co/150x150/E2E8F0/4A5568?text=Tu+Foto" alt="Foto de perfil" class="w-32 h-32 md:w-40 md:h-40 rounded-full mx-auto md:mx-0 border-4 border-indigo-500 object-cover">
+                    <input type="file" id="photo-upload" class="hidden" accept="image/*">
+                </div>
+                <div class="mt-4 md:mt-0">
+                    <h1 id="cv-name" class="text-3xl md:text-4xl font-bold" contenteditable="false">Tu Nombre Aquí</h1>
+                    <p id="cv-title" class="text-indigo-300 text-lg" contenteditable="false">Desarrollador de Software | Especialista en Soluciones Creativas</p>
+                </div>
+                <div class="w-full md:w-auto mt-6 md:mt-0 md:ml-auto flex flex-col sm:flex-row gap-3">
+                    <button id="edit-cv-btn" class="bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-transform transform hover:scale-105">Editar CV</button>
+                    <button id="save-cv-btn" class="hidden bg-green-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-green-600 transition-transform transform hover:scale-105">Guardar Cambios</button>
+                </div>
+            </header>
+
+            <!-- Contenido Principal del CV -->
+            <main class="p-6 md:p-8">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+                    <nav class="lg:col-span-1">
+                        <ul id="cv-nav" class="flex flex-row lg:flex-col gap-2 overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0">
+                            <!-- Los botones se generan con JS -->
+                        </ul>
+                    </nav>
+                    <div class="lg:col-span-2 bg-slate-50 p-6 rounded-xl min-h-[300px]">
+                        <h2 id="info-title" class="text-2xl font-bold text-slate-900 mb-4">Mis Datos</h2>
+                        <div id="info-content" class="text-slate-700 space-y-4" contenteditable="false">
+                            <!-- El contenido se inyecta con JS -->
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal de Contraseña -->
+    <div id="password-modal" class="hidden fixed inset-0 bg-slate-900 bg-opacity-75 flex items-center justify-center z-50 p-4 fade-in">
+        <div class="bg-white p-8 rounded-2xl shadow-lg w-full max-w-sm text-center">
+            <h2 class="text-2xl font-bold mb-4">Acceso de Editor</h2>
+            <p class="text-slate-600 mb-6">Por favor, ingresa la contraseña para editar.</p>
+            <input type="password" id="password-input" class="w-full border-2 border-slate-300 p-3 rounded-lg mb-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Contraseña">
+            <p id="error-message" class="text-red-500 text-sm mb-4 h-5"></p>
+            <div class="flex gap-4">
+                <button id="cancel-btn" class="w-full bg-slate-300 text-slate-800 font-bold py-3 rounded-lg hover:bg-slate-400 transition">Cancelar</button>
+                <button id="submit-password-btn" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-lg hover:bg-indigo-700 transition">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const homeScreen = document.getElementById('home-screen');
+            const cvScreen = document.getElementById('cv-screen');
+            const viewCvBtn = document.getElementById('view-cv-btn');
+            const editCvBtn = document.getElementById('edit-cv-btn');
+            const saveCvBtn = document.getElementById('save-cv-btn');
+            const cvNav = document.getElementById('cv-nav');
+            const infoTitle = document.getElementById('info-title');
+            const infoContent = document.getElementById('info-content');
+            const cvName = document.getElementById('cv-name');
+            const cvTitle = document.getElementById('cv-title');
+            const photoContainer = document.getElementById('photo-container');
+            const cvPhoto = document.getElementById('cv-photo');
+            const photoUpload = document.getElementById('photo-upload');
+            const passwordModal = document.getElementById('password-modal');
+            const passwordInput = document.getElementById('password-input');
+            const submitPasswordBtn = document.getElementById('submit-password-btn');
+            const cancelBtn = document.getElementById('cancel-btn');
+            const errorMessage = document.getElementById('error-message');
+
+            let isEditing = false;
+            let activeSection = 'datos';
+            const CORRECT_PASSWORD = 'troncho9000';
+
+            const cvData = {
+                nombre: "Tu Nombre Aquí",
+                titulo: "Desarrollador de Software | Especialista en Soluciones Creativas",
+                datos: `<p><strong>Email:</strong> tu.email@ejemplo.com</p><p><strong>Teléfono:</strong> +12 345 678 90</p><p><strong>Ubicación:</strong> Ciudad, País</p><p><strong>LinkedIn:</strong> <a href="#" class="text-indigo-600 hover:underline">linkedin.com/in/tu-usuario</a></p>`,
+                trabajo_anterior: `<div class="mb-4"><h3 class="font-bold text-lg">Desarrollador Frontend Sr.</h3><p class="text-slate-600">Tech Solutions Inc. | 2018 - 2022</p><ul class="list-disc list-inside mt-2"><li>Lideré el desarrollo de la interfaz de usuario para tres aplicaciones web principales.</li><li>Mejoré el rendimiento del sitio en un 30% optimizando el código y los assets.</li><li>Colaboré con equipos de backend y diseño para crear una experiencia de usuario fluida.</li></ul></div>`,
+                trabajo_actual: `<div class="mb-4"><h3 class="font-bold text-lg">Líder Técnico de Frontend</h3><p class="text-slate-600">Innovate Corp. | 2022 - Presente</p><ul class="list-disc list-inside mt-2"><li>Dirijo un equipo de 5 desarrolladores en la creación de una plataforma SaaS.</li><li>Defino la arquitectura frontend y las mejores prácticas para el equipo.</li><li>Implemento nuevas tecnologías para mejorar la eficiencia y la calidad del producto.</li></ul></div>`,
+                estudios: `<div class="mb-4"><h3 class="font-bold text-lg">Ingeniería en Sistemas Computacionales</h3><p class="text-slate-600">Universidad de la Tecnología | 2014 - 2018</p><p class="mt-2">Graduado con honores, especializado en desarrollo de aplicaciones web y móviles.</p></div>`,
+                cursos: `<div class="mb-4"><h3 class="font-bold text-lg">Certificación en React Avanzado</h3><p class="text-slate-600">Plataforma Educativa Online | 2023</p></div><div class="mb-4"><h3 class="font-bold text-lg">Scrum Master Certificado</h3><p class="text-slate-600">Scrum Alliance | 2021</p></div>`,
+                problemas: `<p>Mi enfoque para resolver problemas se basa en tres pilares: <strong>Análisis, Colaboración y Experimentación.</strong></p><ul class="list-disc list-inside mt-2 space-y-2"><li><strong>Análisis:</strong> Descompongo problemas complejos en partes más pequeñas y manejables para entender la raíz del conflicto.</li><li><strong>Colaboración:</strong> Creo en el poder del equipo. Fomento discusiones abiertas para explorar diferentes perspectivas y encontrar la mejor solución conjunta.</li><li><strong>Experimentación:</strong> No temo probar nuevos enfoques. Implemento prototipos rápidos para validar hipótesis y aprender de los errores de manera ágil.</li></ul>`
+            };
+            
+            const fullSectionTitles = {
+                'datos': 'Mis Datos Completos',
+                'trabajo_anterior': 'Dónde he trabajado',
+                'trabajo_actual': 'Dónde trabajo actualmente',
+                'estudios': 'Estudios',
+                'cursos': 'Cursos Tomados',
+                'problemas': 'Resolución de Problemas'
+            };
+
+            const sections = {
+                'datos': 'Mis Datos',
+                'trabajo_anterior': 'Experiencia Previa',
+                'trabajo_actual': 'Actual',
+                'estudios': 'Estudios',
+                'cursos': 'Cursos',
+                'problemas': 'Resolución'
+            };
+
+            function renderNav() {
+                cvNav.innerHTML = '';
+                for (const key in sections) {
+                    const li = document.createElement('li');
+                    li.className = "flex-shrink-0";
+                    const button = document.createElement('button');
+                    button.dataset.section = key;
+                    button.textContent = sections[key];
+                    button.className = `w-full text-left font-semibold p-3 rounded-lg transition-all duration-300 hover:bg-indigo-100 ${key === activeSection ? 'active-btn' : ''}`;
+                    li.appendChild(button);
+                    cvNav.appendChild(li);
+                }
+            }
+
+            function showSection(sectionKey) {
+                activeSection = sectionKey;
+                infoTitle.textContent = fullSectionTitles[sectionKey];
+                infoContent.innerHTML = cvData[sectionKey];
+                renderNav();
+            }
+
+            function toggleEditMode(enable) {
+                isEditing = enable;
+                [cvName, cvTitle, infoContent].forEach(el => el.setAttribute('contenteditable', isEditing));
+                
+                if (isEditing) {
+                    editCvBtn.textContent = 'Ver CV';
+                    editCvBtn.classList.replace('bg-indigo-600', 'bg-slate-500');
+                    editCvBtn.classList.replace('hover:bg-indigo-700', 'hover:bg-slate-600');
+                    saveCvBtn.classList.remove('hidden');
+                    photoContainer.classList.add('photo-editable');
+                } else {
+                    editCvBtn.textContent = 'Editar CV';
+                    editCvBtn.classList.replace('bg-slate-500', 'bg-indigo-600');
+                    editCvBtn.classList.replace('hover:bg-slate-600', 'hover:bg-indigo-700');
+                    saveCvBtn.classList.add('hidden');
+                    photoContainer.classList.remove('photo-editable');
+                }
+            }
+
+            function saveChanges() {
+                cvData.nombre = cvName.textContent;
+                cvData.titulo = cvTitle.textContent;
+                cvData[activeSection] = infoContent.innerHTML;
+                
+                const originalText = saveCvBtn.textContent;
+                saveCvBtn.textContent = '¡Guardado!';
+                saveCvBtn.classList.replace('bg-green-500', 'bg-green-700');
+
+                setTimeout(() => {
+                    saveCvBtn.textContent = originalText;
+                    saveCvBtn.classList.replace('bg-green-700', 'bg-green-500');
+                    toggleEditMode(false);
+                }, 1500);
+            }
+
+            function handlePasswordSubmit() {
+                if (passwordInput.value === CORRECT_PASSWORD) {
+                    passwordModal.classList.add('hidden');
+                    passwordInput.value = '';
+                    errorMessage.textContent = '';
+                    toggleEditMode(true);
+                } else {
+                    errorMessage.textContent = 'Contraseña incorrecta. Inténtalo de nuevo.';
+                    passwordInput.value = '';
+                }
+            }
+
+            viewCvBtn.addEventListener('click', () => {
+                homeScreen.classList.add('hidden');
+                cvScreen.classList.remove('hidden');
+            });
+
+            cvNav.addEventListener('click', (e) => {
+                const button = e.target.closest('button');
+                if (button && !isEditing) {
+                    showSection(button.dataset.section);
+                } else if (isEditing) {
+                    const originalTitle = infoTitle.textContent;
+                    infoTitle.textContent = '¡Guarda tus cambios primero!';
+                    setTimeout(() => { infoTitle.textContent = originalTitle; }, 2000);
+                }
+            });
+
+            editCvBtn.addEventListener('click', () => {
+                if (isEditing) toggleEditMode(false);
+                else {
+                    passwordModal.classList.remove('hidden');
+                    passwordInput.focus();
+                }
+            });
+
+            saveCvBtn.addEventListener('click', saveChanges);
+            
+            photoContainer.addEventListener('click', () => {
+                if (isEditing) photoUpload.click();
+            });
+
+            photoUpload.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        cvPhoto.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            cancelBtn.addEventListener('click', () => {
+                passwordModal.classList.add('hidden');
+                errorMessage.textContent = '';
+                passwordInput.value = '';
+            });
+
+            submitPasswordBtn.addEventListener('click', handlePasswordSubmit);
+            passwordInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') handlePasswordSubmit();
+            });
+
+            cvName.textContent = cvData.nombre;
+            cvTitle.textContent = cvData.titulo;
+            showSection(activeSection);
+        });
+    </script>
+</body>
+</html>
